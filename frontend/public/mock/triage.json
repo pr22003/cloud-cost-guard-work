@@ -1,0 +1,39 @@
+{
+  "detected_at": "2025-09-23T10:15:00-07:00",
+  "window": "24h",
+  "spike_amount_usd": 3245.27,
+  "baseline_usd": 1812.45,
+  "current_usd": 5057.72,
+  "top_drivers": [
+    {
+      "service": "AWS Lambda",
+      "account": "prod",
+      "region": "us-east-1",
+      "tag": "env:prod",
+      "delta_usd": 1204.18,
+      "pct": 37.1
+    },
+    {
+      "service": "Amazon S3",
+      "account": "analytics",
+      "region": "us-west-2",
+      "tag": "team:data",
+      "delta_usd": 803.91,
+      "pct": 24.8
+    }
+  ],
+  "suspected_causes": [
+    "Unbounded Lambda concurrency after deploy 2025-09-21 18:10 PT",
+    "S3 lifecycle disabled on bucket s3://raw-ingest-logs"
+  ],
+  "proposed_actions": [
+    {
+      "title": "Throttle Lambda concurrency to 200 for raw_ingest_processor",
+      "risk": "Low",
+      "est_savings_usd": 900,
+      "commands": [
+        "aws lambda put-function-concurrency --function-name raw_ingest_processor --reserved-concurrent-executions 200"
+      ]
+    }
+  ]
+}
