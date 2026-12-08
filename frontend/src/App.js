@@ -4,7 +4,7 @@ import "./App.css";
 import logo from "./assets/cloud-and-capital-icon.png";
 import AskClaude from "./components/AskClaude";
 import BillingApp from "./components/billing/BillingApp";
-import { BillingSummary, BillingBillChecks, BillingComparison, BillingFindings, BillingServices, BillingClouds, BillingOverview, BillingDataChecks, BillingDownloads } from "./components/billing/BillingDashboard";
+import { BillingSummary, BillingBillChecks, BillingComparison, BillingFindings, BillingServices, BillingClouds, BillingOverview, BillingBusinessEfficiency, BillingDataChecks, BillingDownloads } from "./components/billing/BillingDashboard";
 import { buildBillingExports } from "./lib/billing/export";
 import { getCcac11PresentationModel } from "./lib/ccac11PresentationModel";
 import { buildCanonicalExportFiles, downloadCanonicalExport } from "./lib/canonicalExport";
@@ -240,7 +240,10 @@ export function Dashboard({ report, onReplace, onClear, onExample }) {
             <TabsContent value="findings" className="space-y-5"><BillingFindings report={report}/></TabsContent>
             <TabsContent value="products" className="space-y-5"><BillingServices report={report}/></TabsContent>
             <TabsContent value="clouds" className="space-y-6"><BillingClouds report={report}/></TabsContent>
-            <TabsContent value="overview" className="space-y-6"><BillingOverview report={report}/></TabsContent>
+            <TabsContent value="overview" className="space-y-6">
+               <BillingOverview report={report}/>
+               <BillingBusinessEfficiency report={report}/>
+            </TabsContent>
           </> : <>
           <TabsContent value="findings" className="space-y-5"><div className="section-heading"><div><div className="eyebrow">Decision queue</div><h2>Canonical Findings</h2><p>Prioritized review with provenance and methodology kept close at hand.</p></div><Badge className="badge-brand">{model.findings.length} findings</Badge></div><div className="finding-list">{model.findings.map((item) => <FindingCard key={item.id} finding={item} onDetails={setFinding} />)}</div></TabsContent>
 

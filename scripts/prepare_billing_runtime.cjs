@@ -44,6 +44,34 @@ async function prepare() {
   }
   await fs.writeFile(path.join(ROOT, 'frontend/public/billing-pipeline/sources.json'), JSON.stringify({files})+'\n');
   await fs.writeFile(path.join(ROOT, 'frontend/public/billing-pipeline/provenance.json'), JSON.stringify(sources)+'\n');
+  // Package first-party business intelligence separately from upstream sources.
+  const businessFiles = {};
+  for (const relativePath of [
+    'pipeline/business_intelligence/__init__.py',
+    'pipeline/business_intelligence/efficiency.py',
+  ]) {
+    const data = await fs.readFile(path.join(ROOT, relativePath));
+    const name = relativePath.replace('pipeline/', '');
+    businessFiles[name] = {
+      content: data.toString('utf8'),
+      sha256: createHash('sha256').update(data).digest('hex'),
+    };
+  }
+
+  const businessDirectory = path.join(ROOT, 'frontend/public/billing-pipeline');
+  await fs.writeFile(
+    path.join(businessDirectory, 'business-intelligence.json'),
+    JSON.stringify({ files: businessFiles }) + '\n'
+  );
+  await fs.writeFile(
+    path.join(businessDirectory, 'business-intelligence-provenance.json'),
+    JSON.stringify({
+      maintainer: 'Priyansh Verma',
+      classification: 'first-party',
+      source: 'pipeline/business_intelligence',
+    }) + '\n'
+  );
+
   console.log('Local billing pipeline prepared: pinned producers, CCAC, and Python runtime.');
 }
 prepare().catch(error => { console.error(error.message); process.exitCode = 1; });

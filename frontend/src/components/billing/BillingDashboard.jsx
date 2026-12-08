@@ -164,6 +164,156 @@ export function BillingClouds({ report }) {
   </section>;
 }
 
+export function BillingBusinessEfficiency({ report }) {
+  const data = report.business_efficiency;
+
+  if (!data) {
+    return report.business_efficiency_error ? (
+      <section className="billing-overview" aria-labelledby="business-efficiency-title">
+        <Card className="kpi-card">
+          <CardContent className="billing-overview-copy">
+            <h2 id="business-efficiency-title">Business activity analysis unavailable</h2>
+            <p>{report.business_efficiency_error}</p>
+            <p>Your cloud billing report remains available. Check that the activity CSV covers the same dates as the validated daily billing data.</p>
+          </CardContent>
+        </Card>
+      </section>
+    ) : null;
+  }
+
+  const { overall, period_comparison, daily_metrics, service_contributions, warnings } = data;
+  const cost = (value) => value == null ? '—' : money(value, data.currency);
+
+  return (
+    <section className="billing-overview" aria-labelledby="business-efficiency-title">
+      <div className="section-heading">
+        <div>
+          <div className="eyebrow">Cloud cost & business activity</div>
+          <h2 id="business-efficiency-title">Business efficiency</h2>
+          <p>
+            {data.date_range.start} to {data.date_range.end}
+            {' · '}{data.matched_days} matched days
+          </p>
+        </div>
+      </div>
+
+      <div className="billing-charts">
+        <Card className="kpi-card">
+          <CardContent>
+            <p className="eyebrow">Matched cloud cost</p>
+            <h3>{cost(overall.cloud_cost)}</h3>
+          </CardContent>
+        </Card>
+
+        <Card className="kpi-card">
+          <CardContent>
+            <p className="eyebrow">Total orders</p>
+            <h3>{Number(overall.orders).toLocaleString()}</h3>
+          </CardContent>
+        </Card>
+
+        <Card className="kpi-card">
+          <CardContent>
+            <p className="eyebrow">Cloud cost per order</p>
+            <h3>{cost(overall.cost_per_order)}</h3>
+          </CardContent>
+        </Card>
+      </div>
+
+      <Card className="kpi-card">
+        <CardContent className="billing-overview-copy">
+          <h3>Efficiency comparison</h3>
+          <p>
+            First period cost per order: <strong>{cost(period_comparison.first_period.cost_per_order)}</strong>
+          </p>
+          <p>
+            Second period cost per order: <strong>{cost(period_comparison.second_period.cost_per_order)}</strong>
+          </p>
+          <p>
+            Change: <strong>
+              {period_comparison.cost_per_order_change_pct == null
+                ? 'Unavailable'
+                : `${period_comparison.cost_per_order_change_pct}%`}
+            </strong>
+          </p>
+          <p>{period_comparison.interpretation}</p>
+        </CardContent>
+      </Card>
+
+      <Card className="kpi-card">
+        <CardContent className="billing-overview-copy">
+          <h3>Daily business efficiency</h3>
+          <div className="billing-table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Cloud cost</th>
+                  <th>Orders</th>
+                  <th>Cost per order</th>
+                </tr>
+              </thead>
+              <tbody>
+                {daily_metrics.map((row) => (
+                  <tr key={row.date}>
+                    <td>{row.date}</td>
+                    <td>{cost(row.cloud_cost)}</td>
+                    <td>{Number(row.orders).toLocaleString()}</td>
+                    <td>{cost(row.cost_per_order)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card className="kpi-card">
+        <CardContent className="billing-overview-copy">
+          <h3>Service cost contributions</h3>
+          <div className="billing-table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Provider</th>
+                  <th>Service</th>
+                  <th>Cloud cost</th>
+                  <th>Share</th>
+                </tr>
+              </thead>
+              <tbody>
+                {service_contributions.map((row) => (
+                  <tr key={`${row.provider}-${row.service}`}>
+                    <td>{row.provider}</td>
+                    <td>{row.service}</td>
+                    <td>{cost(row.cloud_cost)}</td>
+                    <td>{row.share_of_matched_net_cost_pct}%</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </CardContent>
+      </Card>
+
+      {warnings.length > 0 && (
+        <Card className="kpi-card">
+          <CardContent className="billing-overview-copy">
+            <h3>Data quality warnings</h3>
+            <ul>
+              {warnings.map((warning, index) => (
+                <li key={index}>{warning}</li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      )}
+
+      <p className="billing-rounding">{data.methodology}</p>
+    </section>
+  );
+}
+
 export function BillingUnavailable({ section, onServices }) {
   const missing = BILLING_EVIDENCE_LIMITS[section];
   return <Card className="unavailable-card billing-missing-section" data-testid={`billing-unavailable-${section}`}><CardContent className="unavailable-content"><Info className="h-5 w-5" aria-hidden="true"/><div><p className="eyebrow">Additional data needed</p><h2>{missing.title}</h2><p>{missing.text}</p><p>Only your supplied cloud costs are included in the dashboard total.</p><Button variant="outline" className="btn-brand-outline" onClick={onServices}>Review uploaded services</Button></div></CardContent></Card>;

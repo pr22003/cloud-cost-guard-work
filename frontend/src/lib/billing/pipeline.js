@@ -15,7 +15,25 @@ export function presentBillingBundle(bundle) {
       return part.value === null ? 'unavailable' : part.format === 'money' ? money(part.value, view.currency) : `${part.value}%`;
     }).join('') : finding.text,
   }));
-  return { ...view, findings, pipeline: { ...view.pipeline, report_sha256: bundle.report_sha256, manifest_sha256: bundle.manifest_sha256, source_provenance: bundle.source_provenance, artifacts: bundle.files } };
+
+  return {
+    ...view,
+    findings,
+    ...(bundle.business_efficiency
+      ? { business_efficiency: bundle.business_efficiency }
+      : {}),
+    ...(bundle.business_efficiency_error
+      ? { business_efficiency_error: bundle.business_efficiency_error }
+      : {}),
+    pipeline: {
+      ...view.pipeline,
+      report_sha256: bundle.report_sha256,
+      manifest_sha256: bundle.manifest_sha256,
+      source_provenance: bundle.source_provenance,
+      artifacts: bundle.files,
+    },
+  };
+
 }
 
 async function verifyTransfer(bundle) {
@@ -26,7 +44,7 @@ async function verifyTransfer(bundle) {
   }
 }
 
-export function runBillingPipeline(current, previous = [], options = {}, { signal, onProgress, mode = 'real' } = {}) {
+export function runBillingPipeline(current, previous = [], options = {}, { signal, onProgress, mode = 'real', activityRows } = {}) {
   if (typeof crypto === 'undefined' || !crypto.subtle) return Promise.reject(new Error('Open Cloud Cost Guard over HTTPS so this browser can verify the report integrity. Your billing data has not been sent anywhere.'));
   return new Promise((resolve, reject) => {
     const worker = new Worker('/billing-pipeline/worker.js');
@@ -55,6 +73,6 @@ export function runBillingPipeline(current, previous = [], options = {}, { signa
     };
     // Original CSV text goes only to this same-origin local worker, not an API.
     const files = items => items.map(({ name, text }) => ({ name, text }));
-    worker.postMessage({ current: files(current), previous: files(previous), options, mode });
+    worker.postMessage({ current: files(current), previous: files(previous), options, mode, activityRows });
   });
 }

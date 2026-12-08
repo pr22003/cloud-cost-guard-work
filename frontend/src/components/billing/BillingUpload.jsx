@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { FileCheck2, LockKeyhole, ArrowRight, Download, ChevronDown, X } from 'lucide-react';
 import { readBillingFiles, validBillingCurrency } from '../../lib/billing/csv';
 import { runBillingPipeline } from '../../lib/billing/pipeline';
+import { readActivityFile } from '../../lib/billing/activityCsv';
 
 export function BillingInstructions({ onAdvancedExample }) {
   return <details className="billing-instructions">
@@ -67,6 +68,7 @@ function PeriodInput({ kind, files, options, onOptions, onFiles, loading }) {
 export default function BillingUpload({ onAnalyze, onExample, onAdvancedExample, onCancel, initial, exampleProgress = '', exampleError = '' }) {
   const [current, setCurrent] = useState(initial?.current || []);
   const [previous, setPrevious] = useState(initial?.previous || []);
+  const [activity, setActivity] = useState(initial?.activity || null);
   const [currentOptions, setCurrentOptions] = useState(initial?.options?.current || blankOptions());
   const [previousOptions, setPreviousOptions] = useState(initial?.options?.previous || blankOptions());
   const [reading, setLoading] = useState(false);
@@ -101,6 +103,26 @@ export default function BillingUpload({ onAnalyze, onExample, onAdvancedExample,
     } catch (err) { if (id === request.current) { setFileError(kind); if (err.code === 'GOOGLE_COST_TABLE_REQUIRED') setGoogleCheck({ kind, files, details: err.details }); else { setError(err.message); if (err.code === 'TIMEZONE_REQUIRED') setTimezoneCheck({ kind, files, importOptions }); } } }
     finally { if (id === request.current) setLoading(false); }
   };
+
+  const selectActivityFile = async (file) => {
+    const id = ++request.current;
+    setError('');
+    setActivity(null);
+
+    if (!file) return;
+
+    setLoading(true);
+    try {
+      const parsed = await readActivityFile(file);
+      if (id === request.current) setActivity(parsed);
+    } catch (err) {
+      if (id === request.current) setError(err.message);
+    } finally {
+      if (id === request.current) setLoading(false);
+    }
+  };
+
+
   const analyze = async (event) => {
     event.preventDefault();
     if (fileError || loading) return;
@@ -111,8 +133,12 @@ export default function BillingUpload({ onAnalyze, onExample, onAdvancedExample,
     setLoading(true); setProgress('Preparing the analysis tools on your device…');
     try {
       const options = { current: currentOptions, previous: previousOptions };
-      const report = await runBillingPipeline(current, previous, options, { signal: controller.signal, onProgress: setProgress });
-      if (id === request.current) onAnalyze(report, { current, previous, options });
+      const report = await runBillingPipeline(current, previous, options, {
+        signal: controller.signal,
+        onProgress: setProgress,
+        activityRows: activity?.rows,
+      });
+      if (id === request.current) onAnalyze(report, { current, previous, activity, options });
     } catch (err) { if (id === request.current && err.name !== 'AbortError') setError(err.message); }
     finally { if (id === request.current) { setLoading(false); setProgress(''); } }
   };
@@ -120,6 +146,42 @@ export default function BillingUpload({ onAnalyze, onExample, onAdvancedExample,
     <section className="billing-intro"><div className="billing-intro-copy"><h2>Let’s make sense<br className="billing-desktop-break"/> of your cloud bill.</h2><p>See where your money went and what changed.</p><div className="billing-privacy-pill"><LockKeyhole size={20} strokeWidth={1.5} aria-hidden="true"/>On your device. No cloud login needed.</div></div><div className="billing-intro-art" aria-hidden="true"><img src="/brand/cloud-cost-guard-glass-v1.png" width="1586" height="992" alt="" fetchPriority="high" decoding="async"/></div></section>
     <form onSubmit={analyze} className="billing-upload-card" aria-label="Review my cloud bill">
       <div className="billing-upload-grid"><PeriodInput kind="current" files={current} options={currentOptions} onOptions={setCurrentOptions} onFiles={selectFiles} loading={loading}/><PeriodInput kind="previous" files={previous} options={previousOptions} onOptions={setPreviousOptions} onFiles={selectFiles} loading={loading}/></div>
+      <fieldset disabled={loading} className="billing-period-input" aria-label="Business activity upload">
+  <div className="billing-step-heading">
+    <span className="billing-step" aria-hidden="true">3</span>
+    <div>
+      <h3>Business activity <span className="billing-optional">Optional</span></h3>
+      <p>Upload daily order counts to calculate cloud cost per order.</p>
+    </div>
+  </div>
+  <label className="billing-file-label" htmlFor="activity-file">Daily activity CSV</label>
+  <div className="billing-file-control">
+    <input
+      id="activity-file"
+      type="file"
+      accept=".csv,text/csv"
+      onChange={event => {
+        const file = event.target.files?.[0];
+        event.target.value = '';
+        selectActivityFile(file);
+      }}
+    />
+    <span className="billing-file-button" aria-hidden="true">Choose file</span>
+    <span className="billing-file-placeholder" aria-hidden="true">
+      {activity ? activity.name : 'No file chosen'}
+    </span>
+  </div>
+  {activity && (
+    <div className="billing-selected" role="status">
+      <FileCheck2 size={18} aria-hidden="true"/>
+      <div>{activity.name} <span>· {activity.rows.length.toLocaleString()} days</span></div>
+      <button type="button" onClick={() => setActivity(null)} aria-label="Remove activity file">
+        <X size={16}/>
+      </button>
+    </div>
+  )}
+  <p className="billing-smallprint">Required format: date,orders. Example: 2026-11-01,125.</p>
+</fieldset>
       {googleCheck && <GoogleCostTableCheck check={googleCheck} loading={loading} onConfirm={googleCostTable => selectFiles(googleCheck.kind, googleCheck.files, { googleCostTable })} onCancel={() => { setGoogleCheck(null); setFileError(null); }}/>}
       {monthlyCheck && <section className="billing-source-check" aria-labelledby="monthly-date-check"><h3 id="monthly-date-check">Are these monthly totals?</h3><p>These template rows are dated on the 1st with no EndDate. Choose what they cover so a month is not shown as one day.</p><div className="billing-submit-row"><button type="button" className="billing-secondary" disabled={loading} onClick={() => selectFiles(monthlyCheck.kind, monthlyCheck.files, { ...monthlyCheck.importOptions, simpleDateBasis: 'monthly' })}>They cover the whole month</button><button type="button" className="billing-link-button" disabled={loading} onClick={() => selectFiles(monthlyCheck.kind, monthlyCheck.files, { ...monthlyCheck.importOptions, simpleDateBasis: 'daily' })}>They are one-day records</button></div></section>}
       {error && <div className="billing-error" ref={errorRef} tabIndex={-1} role="alert"><strong>Let’s check that file</strong><p>{error}</p>{timezoneCheck && <div className="billing-timezone-check"><p>Check the export’s timezone before continuing. We won’t change your source file.</p><button type="button" className="billing-link-button" disabled={loading} onClick={() => selectFiles(timezoneCheck.kind, timezoneCheck.files, { ...timezoneCheck.importOptions, timestampBasis: 'UTC' })}>Yes, these timestamps are UTC</button></div>}<span>No report has been created from this selection. {onCancel ? 'Your earlier report is available with “Back to report”.' : 'You can fix the file or choose another one.'}</span>{fileError === 'previous' && <div><button type="button" className="billing-link-button" onClick={() => { setError(''); setFileError(null); setTimezoneCheck(null); }}>Remove invalid comparison selection</button></div>}</div>}
