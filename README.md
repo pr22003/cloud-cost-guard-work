@@ -8,7 +8,7 @@
 
 **Upload a billing CSV to populate the Cloud Cost Guard dashboard with your totals, services, credits, and optional earlier-period comparison. The quick example reviews the two invented billing CSVs through the same local pipeline as your files. A separate full technology spend demo remains available under the upload instructions.**
 
-[**Cloud Cost Guard ->**](https://cloud-cost-guard-work-87ep.vercel.app) | [**Architecture & trust ->**](docs/architecture-and-trust.md) | [**GitHub**](https://github.com/cloudandcapital/cloud-cost-guard)
+[**Cloud Cost Guard ->**](https://cloud-cost-guard-work-87ep.vercel.app) | [**Architecture & trust ->**](docs/architecture-and-trust.md) | [**GitHub**](https://github.com/pr22003/cloud-cost-guard-work)
 
 Uploads run the FinOps Lite -> Watchdog -> CCAC validation -> Command Center pipeline locally and open its validated result in the dashboard. The [pipeline ownership and verification](docs/pipeline-upload-integration.md) and [source lock](pipeline/sources.lock.json) document the released implementation.
 
@@ -40,20 +40,6 @@ The main flow supports FOCUS BilledCost CSVs, English Google Cloud Cost table CS
 - Deterministic HTML and JSON canonical exports generated locally in the browser
 - Lumen presets and free-form explanations grounded in the same validated CCAC 1.1 presentation model
 - Explicit unsupported registries, read-only triage, and human-review requirements
-
----
-
-## Part of the Cloud & Capital Pipeline
-
-| Tool | Role |
-|------|------|
-| **Cloud Cost Guard** | Read-only presentation, canonical exports, and Lumen explanations |
-| [FinOps Lite](https://github.com/cloudandcapital/finops-lite) | Reviewed billing CSVs and AWS cost collection -> canonical CCAC analysis |
-| [FinOps Watchdog](https://github.com/cloudandcapital/finops-watchdog) | Anomaly detection - baseline-aware spend spikes |
-| [Recovery Economics](https://github.com/cloudandcapital/recovery-economics) | Resilience modeling - backup and restore costs |
-| [AI Cost Lens](https://github.com/cloudandcapital/ai-cost-lens) | AI spend observability - model-level LLM costs |
-| [SaaS Cost Analyzer](https://github.com/cloudandcapital/saas-cost-analyzer) | SaaS governance - unused licenses, per-seat costs |
-| [Tech Spend Command Center](https://github.com/cloudandcapital/tech-spend-command-center) | Executive reporting - unified Cloud+AI+SaaS report |
 
 ---
 
